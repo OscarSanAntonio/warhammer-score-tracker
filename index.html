@@ -1,0 +1,332 @@
+<!--
+  Proyecto: Warhammer Score Tracker (Marcador 40K)
+  Autor: Oscar San Antonio Berrio
+  Asistencia IA: GPT-5 Thinking (plantilla/comentarios)
+  Implementación y mantenimiento: Oscar San Antonio Berrio
+  -->
+
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Marcador 40K | Wargame Tools</title>
+
+  <!-- =======================
+       Estilos (CSS in-page)
+       - Tema oscuro minimalista
+       - Layout responsive con grid
+       ======================= -->
+  <style>
+    :root{
+      --bg:#020617;      /* fondo general */
+      --card:#0b1220;    /* fondo de tarjetas */
+      --muted:#93a2b6;   /* texto secundario */
+      --accent:#a78bfa;  /* color de acento */
+      --text:#e5e7eb;    /* texto principal */
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family:system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,Arial,sans-serif;
+      background:linear-gradient(180deg,#020617,#0b1220);
+      color:var(--text)
+    }
+    .container{max-width:980px;margin:auto;padding:24px}
+    .card{
+      background:var(--card);
+      border:1px solid #223046;
+      border-radius:16px;
+      padding:16px;
+      margin-bottom:16px;
+      box-shadow:0 10px 25px rgba(0,0,0,.25)
+    }
+    h1{margin:0 0 6px}
+    .muted{color:var(--muted)}
+    .grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+    .row{display:flex;gap:8px;align-items:center}
+    input,button{
+      padding:10px 12px;border-radius:12px;border:1px solid #334155;background:#061022;color:var(--text)
+    }
+    button{cursor:pointer;font-weight:700}
+    .btn{background:linear-gradient(90deg,#7c5cff,#a78bfa);color:#100c21;border:none}
+    .btn-secondary{background:#061022;border:1px solid #334155}
+    .score{font-size:2.2rem;font-weight:800}
+    .badge{display:inline-block;padding:4px 10px;border-radius:999px;background:#061022;border:1px solid #334155;color:var(--muted);font-size:.85rem;margin-right:8px}
+    hr{border:none;height:1px;background:#223046;margin:10px 0}
+    .footer{margin-top:12px;text-align:center;color:var(--muted);font-size:.85rem}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Título y descripción corta -->
+    <h1>📊 Marcador 40K</h1>
+    <p class="muted">Anota VP/CP por turno, comparte el estado por URL y guarda progresos.</p>
+
+    <!-- =======================
+         Panel superior: nombres y turno
+         ======================= -->
+    <div class="card">
+      <div class="row">
+        <div style="flex:1">
+          <label for="p1n">Jugador 1</label>
+          <input id="p1n" value="Azul" aria-label="Nombre del jugador 1">
+        </div>
+        <div style="flex:1">
+          <label for="p2n">Jugador 2</label>
+          <input id="p2n" value="Rojo" aria-label="Nombre del jugador 2">
+        </div>
+        <div>
+          <label for="turno">Turno</label>
+          <input id="turno" type="number" min="1" value="1" style="width:90px" aria-label="Número de turno">
+        </div>
+      </div>
+    </div>
+
+    <!-- =======================
+         Columnas de cada jugador
+         - Totales en grande
+         - Controles de Primarios / Secundarios / CP
+         - Deshacer y Reset parciales
+         ======================= -->
+    <div class="grid">
+      <!-- Jugador 1 -->
+      <div class="card" id="p1">
+        <div class="row" style="justify-content:space-between">
+          <div><span class="badge" id="p1name">Azul</span></div>
+          <div class="score" id="p1total">0</div>
+        </div>
+        <hr>
+        <div class="row">
+          <span class="badge">Primarios</span>
+          <button class="btn" data-op="p1p+1" aria-label="Jugador 1 primarios +1">+1</button>
+          <button class="btn" data-op="p1p+5" aria-label="Jugador 1 primarios +5">+5</button>
+          <button class="btn-secondary" data-op="p1p-1" aria-label="Jugador 1 primarios -1">-1</button>
+          <input id="p1p" type="number" value="0" style="margin-left:auto;width:90px" aria-label="Puntos primarios jugador 1">
+        </div>
+        <div class="row" style="margin-top:8px">
+          <span class="badge">Secundarios</span>
+          <button class="btn" data-op="p1s+1" aria-label="Jugador 1 secundarios +1">+1</button>
+          <button class="btn" data-op="p1s+5" aria-label="Jugador 1 secundarios +5">+5</button>
+          <button class="btn-secondary" data-op="p1s-1" aria-label="Jugador 1 secundarios -1">-1</button>
+          <input id="p1s" type="number" value="0" style="margin-left:auto;width:90px" aria-label="Puntos secundarios jugador 1">
+        </div>
+        <div class="row" style="margin-top:8px">
+          <span class="badge">CP</span>
+          <button class="btn" data-op="p1c+1" aria-label="Jugador 1 CP +1">+1</button>
+          <button class="btn-secondary" data-op="p1c-1" aria-label="Jugador 1 CP -1">-1</button>
+          <input id="p1c" type="number" value="0" style="margin-left:auto;width:90px" aria-label="Puntos de mando jugador 1">
+        </div>
+        <div class="row" style="margin-top:10px;justify-content:space-between">
+          <button class="btn-secondary" data-op="undo1" aria-label="Deshacer último cambio jugador 1">↶ Deshacer</button>
+          <button class="btn-secondary" data-op="reset1" aria-label="Resetear puntuación jugador 1">Reset J1</button>
+        </div>
+      </div>
+
+      <!-- Jugador 2 -->
+      <div class="card" id="p2">
+        <div class="row" style="justify-content:space-between">
+          <div><span class="badge" id="p2name">Rojo</span></div>
+          <div class="score" id="p2total">0</div>
+        </div>
+        <hr>
+        <div class="row">
+          <span class="badge">Primarios</span>
+          <button class="btn" data-op="p2p+1" aria-label="Jugador 2 primarios +1">+1</button>
+          <button class="btn" data-op="p2p+5" aria-label="Jugador 2 primarios +5">+5</button>
+          <button class="btn-secondary" data-op="p2p-1" aria-label="Jugador 2 primarios -1">-1</button>
+          <input id="p2p" type="number" value="0" style="margin-left:auto;width:90px" aria-label="Puntos primarios jugador 2">
+        </div>
+        <div class="row" style="margin-top:8px">
+          <span class="badge">Secundarios</span>
+          <button class="btn" data-op="p2s+1" aria-label="Jugador 2 secundarios +1">+1</button>
+          <button class="btn" data-op="p2s+5" aria-label="Jugador 2 secundarios +5">+5</button>
+          <button class="btn-secondary" data-op="p2s-1" aria-label="Jugador 2 secundarios -1">-1</button>
+          <input id="p2s" type="number" value="0" style="margin-left:auto;width:90px" aria-label="Puntos secundarios jugador 2">
+        </div>
+        <div class="row" style="margin-top:8px">
+          <span class="badge">CP</span>
+          <button class="btn" data-op="p2c+1" aria-label="Jugador 2 CP +1">+1</button>
+          <button class="btn-secondary" data-op="p2c-1" aria-label="Jugador 2 CP -1">-1</button>
+          <input id="p2c" type="number" value="0" style="margin-left:auto;width:90px" aria-label="Puntos de mando jugador 2">
+        </div>
+        <div class="row" style="margin-top:10px;justify-content:space-between">
+          <button class="btn-secondary" data-op="undo2" aria-label="Deshacer último cambio jugador 2">↶ Deshacer</button>
+          <button class="btn-secondary" data-op="reset2" aria-label="Resetear puntuación jugador 2">Reset J2</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- =======================
+         Acciones globales
+         - Compartir estado (URL)
+         - Reset total
+         - Guardar / Cargar (localStorage)
+         - Totales rápidos J1/J2
+         ======================= -->
+    <div class="card">
+      <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px">
+        <div class="row" style="gap:8px">
+          <button class="btn" id="share" aria-label="Compartir estado mediante URL">Compartir estado (URL)</button>
+          <button class="btn-secondary" id="resetAll" aria-label="Resetear toda la partida">Reset todo</button>
+          <button class="btn-secondary" id="save" aria-label="Guardar estado local">Guardar</button>
+          <button class="btn-secondary" id="load" aria-label="Cargar estado guardado">Cargar</button>
+        </div>
+        <div class="row" aria-live="polite">
+          <span class="badge">Total J1</span><strong id="t1">0</strong>
+          <span class="badge">Total J2</span><strong id="t2">0</strong>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pie de página sobrio (sin emojis) -->
+    <div class="footer">MIT © 2025 — Oscar San Antonio Berrio</div>
+  </div>
+
+  <!-- =======================
+       Lógica principal (JS)
+       - Estado in-memory + persistencia localStorage
+       - Acciones incrementales con historial (undo)
+       - Serialización por querystring para compartir
+       ======================= -->
+  <script>
+    // Utilidad para querySelector corto
+    const qs = (s)=>document.querySelector(s);
+
+    // Referencias a elementos clave del DOM
+    const els = {
+      p1n:qs('#p1n'), p2n:qs('#p2n'), turno:qs('#turno'),
+      p1p:qs('#p1p'), p1s:qs('#p1s'), p1c:qs('#p1c'),
+      p2p:qs('#p2p'), p2s:qs('#p2s'), p2c:qs('#p2c'),
+      p1name:qs('#p1name'), p2name:qs('#p2name'),
+      p1total:qs('#p1total'), p2total:qs('#p2total'),
+      t1:qs('#t1'), t2:qs('#t2')
+    };
+
+    // Pila de historial para deshacer (últimos cambios)
+    const historyStack = [];
+
+    // Lee el estado actual desde el DOM
+    function state(){
+      return {
+        p1:{ n:els.p1n.value, p:+els.p1p.value|0, s:+els.p1s.value|0, c:+els.p1c.value|0 },
+        p2:{ n:els.p2n.value, p:+els.p2p.value|0, s:+els.p2s.value|0, c:+els.p2c.value|0 },
+        turno: +els.turno.value|0
+      };
+    }
+
+    // Aplica un estado al DOM (y vuelve a renderizar totales)
+    function apply(st){
+      els.p1n.value=st.p1.n; els.p2n.value=st.p2.n; els.turno.value=st.turno;
+      els.p1p.value=st.p1.p; els.p1s.value=st.p1.s; els.p1c.value=st.p1.c;
+      els.p2p.value=st.p2.p; els.p2s.value=st.p2.s; els.p2c.value=st.p2.c;
+      render();
+    }
+
+    // Total de VP de un jugador (primarios + secundarios)
+    function total(p){ return p.p + p.s; }
+
+    // Render principal: nombres, totales y guardado automático
+    function render(){
+      const st = state();
+      els.p1name.textContent=st.p1.n; els.p2name.textContent=st.p2.n;
+      els.p1total.textContent=total(st.p1); els.p2total.textContent=total(st.p2);
+      els.t1.textContent=total(st.p1); els.t2.textContent=total(st.p2);
+      savePrefs();
+    }
+
+    // Guarda un snapshot antes de cada operación (para poder deshacer)
+    function pushHistory(){
+      historyStack.push(state());
+      if(historyStack.length>100) historyStack.shift(); // límite simple de historial
+    }
+
+    // Deshacer: restaura el último estado guardado
+    function undo(){
+      if(!historyStack.length) return;
+      const prev = historyStack.pop();
+      apply(prev);
+    }
+
+    // Opera sobre el estado a partir del data-op del botón pulsado
+    // Formato de op: p1p+1 | p1s-1 | p2c+5 | undo1 | reset2 ...
+    function operate(op){
+      pushHistory();
+      const st = state();
+      const m = { "+1":1, "+5":5, "-1":-1 };
+      const [id,chg] = op.split(/(?=[+-])/);
+
+      // Acciones especiales por jugador
+      if(id==='undo1' || id==='undo2') return undo();
+      if(id==='reset1'){ st.p1={...st.p1,p:0,s:0,c:0}; apply(st); return; }
+      if(id==='reset2'){ st.p2={...st.p2,p:0,s:0,c:0}; apply(st); return; }
+
+      // Incrementos/decrementos
+      const amt = m[chg] ?? 0;
+      const set = (obj,k)=>{ obj[k]=Math.max(0,(obj[k]|0)+amt); };
+
+      if(id.startsWith('p1p')) set(st.p1,'p');
+      if(id.startsWith('p1s')) set(st.p1,'s');
+      if(id.startsWith('p1c')) set(st.p1,'c');
+      if(id.startsWith('p2p')) set(st.p2,'p');
+      if(id.startsWith('p2s')) set(st.p2,'s');
+      if(id.startsWith('p2c')) set(st.p2,'c');
+
+      apply(st);
+    }
+
+    // Asigna los listeners de todos los botones con data-op
+    document.querySelectorAll('[data-op]').forEach(b=>{
+      b.addEventListener('click',()=>operate(b.dataset.op));
+    });
+
+    // Re-render cuando cambian nombres/valores manualmente
+    ['input','change'].forEach(ev=>{
+      [els.p1n,els.p2n,els.turno,els.p1p,els.p1s,els.p1c,els.p2p,els.p2s,els.p2c]
+        .forEach(x=>x.addEventListener(ev,render));
+    });
+
+    // Persistencia local mínima (localStorage)
+    function savePrefs(){ localStorage.setItem('score40k', JSON.stringify(state())); }
+    function loadPrefs(){
+      const s = localStorage.getItem('score40k');
+      if(!s) return;
+      try{ apply(JSON.parse(s)); }catch{}
+    }
+
+    // Serialización a querystring para compartir estado por URL
+    function toQuery(st){
+      const e = encodeURIComponent;
+      return `?p1=${e(st.p1.n)}&p2=${e(st.p2.n)}&t=${st.turno}&a=${st.p1.p},${st.p1.s},${st.p1.c}&b=${st.p2.p},${st.p2.s},${st.p2.c}`;
+    }
+    // Lectura desde querystring (si existe) para cargar partidas compartidas
+    function fromQuery(){
+      const u = new URL(location.href), g = (k)=>u.searchParams.get(k);
+      if(!g('p1')) return null;
+      const [p1p,p1s,p1c] = (g('a')||'0,0,0').split(',').map(x=>+x|0);
+      const [p2p,p2s,p2c] = (g('b')||'0,0,0').split(',').map(x=>+x|0);
+      return {
+        p1:{n:g('p1')||'Azul',p:p1p,s:p1s,c:p1c},
+        p2:{n:g('p2')||'Rojo',p:p2p,s:p2s,c:p2c},
+        turno:+(g('t')||'1')|0
+      };
+    }
+
+    // Botones globales: compartir / reset total / guardar / cargar
+    document.getElementById('share').addEventListener('click',()=>{
+      const q = toQuery(state());
+      const url = location.origin + location.pathname + q;
+      navigator.clipboard.writeText(url).then(()=>alert('URL copiada al portapapeles'));
+    });
+    document.getElementById('resetAll').addEventListener('click',()=>{
+      if(confirm('¿Resetear todo?'))
+        apply({p1:{n:'Azul',p:0,s:0,c:0},p2:{n:'Rojo',p:0,s:0,c:0},turno:1});
+    });
+    document.getElementById('save').addEventListener('click',savePrefs);
+    document.getElementById('load').addEventListener('click',loadPrefs);
+
+    // Inicialización: querystring > localStorage > render
+    const qst = fromQuery(); if(qst) apply(qst); else loadPrefs(); render();
+  </script>
+</body>
+</html>
